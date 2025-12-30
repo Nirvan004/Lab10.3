@@ -7,6 +7,9 @@ import TodoList from "./components/TodoList";
 import FilterButtons from "./components/FilterButtons";
 import ThemeToggleButton from "./components/ThemeToggleButton";
 
+import "./index.css";
+import "./App.css";
+
 const AppContent = () => {
   const { theme } = useTheme();
 
