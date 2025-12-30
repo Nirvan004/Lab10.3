@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 export interface Todo {
-  id: number;
+  id: string;
   text: string;
   completed: boolean;
 }
@@ -8,15 +9,15 @@ export interface Todo {
 interface TodoContextType {
   todos: Todo[];
   addTodo: (text: string) => void;
-  toggleTodo: (id: number) => void;
-  deleteTodo: (id: number) => void;
-  editTodo: (id: number, newText: string) => void;
+  toggleTodo: (id: string) => void;
+  deleteTodo: (id: string) => void;
+  editTodo: (id: string, newText: string) => void;
   clearCompleted: () => void;
 }
 
 const TodoContext = createContext<TodoContextType | undefined>(undefined);
 
-export function TodoProvider({ children }: { children: React.ReactNode }) {
+export function TodoProvider({ children }: { children: ReactNode }) {
   const [todos, setTodos] = useState<Todo[]>(() => {
     const stored = localStorage.getItem("todos");
     return stored ? JSON.parse(stored) : [];
@@ -27,50 +28,39 @@ export function TodoProvider({ children }: { children: React.ReactNode }) {
   }, [todos]);
 
   const addTodo = (text: string) => {
-    setTodos([
-      ...todos,
-      {
-        id: Date.now(),
-        text,
-        completed: false,
-      },
-    ]);
+    const newTodo: Todo = {
+      id: Date.now().toString(),
+      text,
+      completed: false,
+    };
+    setTodos(prev => [...prev, newTodo]);
   };
 
-  const toggleTodo = (id: number) => {
-    setTodos(
-      todos.map(todo =>
+  const toggleTodo = (id: string) => {
+    setTodos(prev =>
+      prev.map(todo =>
         todo.id === id ? { ...todo, completed: !todo.completed } : todo
       )
     );
   };
 
-  const deleteTodo = (id: number) => {
-    setTodos(todos.filter(todo => todo.id !== id));
+  const deleteTodo = (id: string) => {
+    setTodos(prev => prev.filter(todo => todo.id !== id));
   };
 
-  const editTodo = (id: number, newText: string) => {
-    setTodos(
-      todos.map(todo =>
-        todo.id === id ? { ...todo, text: newText } : todo
-      )
+  const editTodo = (id: string, newText: string) => {
+    setTodos(prev =>
+      prev.map(todo => (todo.id === id ? { ...todo, text: newText } : todo))
     );
   };
 
   const clearCompleted = () => {
-    setTodos(todos.filter(todo => !todo.completed));
+    setTodos(prev => prev.filter(todo => !todo.completed));
   };
 
   return (
     <TodoContext.Provider
-      value={{
-        todos,
-        addTodo,
-        toggleTodo,
-        deleteTodo,
-        editTodo,
-        clearCompleted,
-      }}
+      value={{ todos, addTodo, toggleTodo, deleteTodo, editTodo, clearCompleted }}
     >
       {children}
     </TodoContext.Provider>
@@ -79,8 +69,6 @@ export function TodoProvider({ children }: { children: React.ReactNode }) {
 
 export function useTodos() {
   const context = useContext(TodoContext);
-  if (!context) {
-    throw new Error("useTodos must be used within a TodoProvider");
-  }
+  if (!context) throw new Error("useTodos must be used within TodoProvider");
   return context;
 }
